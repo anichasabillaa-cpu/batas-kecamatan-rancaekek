@@ -1,0 +1,144 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Batas Kecamatan Rancaekek</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        .header {
+            background: #166534;
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .header h2 {
+            margin: 0;
+        }
+
+        #map {
+            height: 90vh;
+            width: 100%;
+        }
+
+        .info {
+            padding: 8px;
+            background: white;
+            font-size: 13px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="header">
+    <h2>PETA BATAS KECAMATAN RANCAEKEK</h2>
+    <p>Kabupaten Bandung, Jawa Barat</p>
+</div>
+
+<div id="map"></div>
+
+<div class="info" id="status">
+    Memuat data batas wilayah...
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+// Membuat peta
+const map = L.map('map').setView(
+    [-6.97, 107.76], 12
+);
+
+// Basemap OpenStreetMap
+L.tileLayer(
+    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+    }
+).addTo(map);
+
+// Sumber data batas administrasi BNPB
+const url =
+'https://gis.bnpb.go.id/server/rest/services/Basemap/batas_administrasi/MapServer/3/query?' +
+'where=' + encodeURIComponent(
+    "NAMA_KEC = 'RANCAEKEK'"
+) +
+'&outFields=*' +
+'&returnGeometry=true' +
+'&outSR=4326' +
+'&f=geojson';
+
+// Mengambil data GeoJSON
+fetch(url)
+.then(response => {
+    if (!response.ok) {
+        throw new Error('Gagal mengambil data');
+    }
+    return response.json();
+})
+.then(data => {
+
+    if (!data.features || data.features.length === 0) {
+        throw new Error('Batas Rancaekek tidak ditemukan');
+    }
+
+    // Menampilkan batas wilayah
+    const batas = L.geoJSON(data, {
+
+        style: {
+            color: '#ff0000',
+            weight: 3,
+            opacity: 1,
+            fillColor: '#22c55e',
+            fillOpacity: 0.20
+        },
+
+        onEachFeature: function(feature, layer) {
+
+            const p = feature.properties;
+
+            layer.bindPopup(`
+                <b>Kecamatan:</b> ${p.NAMA_KEC || 'Rancaekek'}<br>
+                <b>Kabupaten:</b> ${p.NAMA_KAB || 'Bandung'}<br>
+                <b>Provinsi:</b> ${p.NAMA_PROP || 'Jawa Barat'}
+            `);
+        }
+
+    }).addTo(map);
+
+    // Zoom otomatis ke batas wilayah
+    map.fitBounds(batas.getBounds());
+
+    document.getElementById('status').innerHTML =
+        'Batas Kecamatan Rancaekek berhasil dimuat';
+
+})
+.catch(error => {
+
+    console.error(error);
+
+    document.getElementById('status').innerHTML =
+        'Gagal memuat data batas. Periksa koneksi internet atau layanan data.';
+
+});
+
+</script>
+
+</body>
+</html>
